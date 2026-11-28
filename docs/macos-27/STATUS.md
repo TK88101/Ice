@@ -592,3 +592,13 @@ Evidence: `~/IceReverse-evidence/20261113-zh/`. Codex: the plan three rounds (RE
 | One run set aside | run `-4`, opening 1: three retires in 30 s, `blocked(discoveryIncomplete)`, while a package build of mine ran beside it; not seen in the other 25 openings, the path is not this branch's | MEASURED; cause INFERRED |
 | Coverage | `CoverBackgroundTrust` 100 %, `CoverController` 96 %, `CoverPixels` 98 %; the package's live halves (`CoverLive`, `CoverPanel`) have no unit test, as before, so `MenuBarCover` as a whole is at 62 % of lines | MEASURED |
 
+
+## A member listed in no read flashed the Sidecar bar every 5 s (2026-11-28, branch `wip/unlisted-member`, version 1.1.9)
+
+| What | How it stands | Tag |
+|---|---|---|
+| What the owner saw on 1.1.8 | Sidecar bar, from 14:10: the hidden items shown for about 1.6 s every 5 s. Every pass at the length logged `IceBar retire: change itemsChanged ... items 11->12 +1`, the cover went off with the length and came back on the next one | MEASURED, 26B131, the owner's recording and `log stream --info`, 2026-11-28 |
+| Why | one member's item was in no read while its process lived (`members 6 ... listed 5`). On a bar without a notch a pass at the length is untrusted (`hidden(expanded)`), and such a pass carried every member's tag into the item tags (1.1.5, `b16b608`), so it read one item more than the standard pass before it | MEASURED (a unit test that reproduces 11->12 from that state, and the code) |
+| What 1.1.9 does | an untrusted pass carries only the member tags that were items before; the 1.1.5 case (members pushed off a wide bar, then listed again) is unchanged | unit-tested (IceCore 929) |
+| Live, a signed Release build under the daily identity | from 14:31 no cover-off and no retire on the Sidecar bar (1.1.8: about 12 cover-offs a minute until 14:30) | MEASURED, 26B131, 2026-11-28 |
+| Not shown live | the restart itself cleared the trigger; a sacrificial helper hiding its item while alive left the roster instead of staying a member, so the trigger was not reproduced live: unit test only (`unlistedMemberIsNoItemAdded`) | -- |
