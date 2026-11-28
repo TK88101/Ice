@@ -94,7 +94,10 @@ public struct PreferenceHidingRoster: Equatable, Sendable {
                 let trusted = DiscoveredCachePlan.evaluate(
                     reading: set.hiddenDivider, state: hiddenDividerState, ownRead: set.ownRead
                 ).minX != nil
-                let carried = trusted ? [] : next.membership.members.map(\.tag)
+                // Only tags that were items before: a member listed in no read
+                // is no item, and carrying it reads one added (Sidecar, 2026-11-28).
+                let wereItems = Set(itemTags)
+                let carried = trusted ? [] : next.membership.members.map(\.tag).filter(wereItems.contains)
                 next.itemTags = Self.ordered(Array(Set(read).union(carried)))
             }
             next.boundary = Self.boundary(

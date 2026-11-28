@@ -289,4 +289,30 @@ struct PreferenceHidingRosterBlindTests {
         #expect(PreferenceHidingLayoutChange.between(signature(roster), signature(partial)) == nil)
         #expect(PreferenceHidingLayoutChange.between(signature(partial), signature(full)) == nil)
     }
+
+    /// MEASURED 2026-11-28 (the owner's Sidecar bar, 14:10 on): one member's
+    /// item is in no read while its process lives (members 6, listed 5). A
+    /// pass at the length on that bar is untrusted and carried the members'
+    /// tags, so it read one item more than the standard pass before it
+    /// (items 11 -> 12, +1) and retired the length every 5 s.
+    @Test("a member listed in no read is not an item added by an untrusted pass at the length")
+    func unlistedMemberIsNoItemAdded() {
+        let members = (1...3).map { placed("m\($0)", pid: Int32($0), minX: 700 + Double($0) * 30) }
+        let right = placed("r", pid: 9, minX: 1000)
+        let roster = trusted(PreferenceHidingRoster(), members + [right])
+        let unlisted = trusted(roster, Array(members.prefix(2)) + [right])
+        #expect(unlisted.membership.members.map(\.tag).contains(members[2].tagKey))
+        let longDivider = DividerReading(frame: BarRect(minX: 100, minY: 4.5, width: 738, height: 24), isUsable: true)
+        let squeezed = (1...2).map { placed("m\($0)", pid: Int32($0), minX: Double($0) * 30) }
+        let read = squeezed + [right]
+        let atLength = unlisted.advanced(
+            set: fixtureSet(items: read, visibleControlItem: Self.icon, hiddenDivider: longDivider),
+            hiddenDividerState: Self.hiding, childIdentifiersByPID: children(read), iconPlacement: nil,
+            hasExited: { _ in false }, display: Self.display, holdsWrittenLength: true
+        )
+        #expect(PreferenceHidingLayoutChange.between(signature(unlisted), signature(atLength)) == nil)
+        // The standard pass after it reads the same: no change either way.
+        let back = trusted(atLength, Array(members.prefix(2)) + [right])
+        #expect(PreferenceHidingLayoutChange.between(signature(atLength), signature(back)) == nil)
+    }
 }
